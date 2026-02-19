@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parking Risk Predictor</title>
+  <style>
+    :root {
+      --bg: #f6f8f4;
+      --panel: #ffffff;
+      --ink: #1f2933;
+      --brand: #0d6e6e;
+      --accent: #f4a261;
+      --muted: #5f6c7b;
+    }
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top right, #e8f3ef, var(--bg));
+      color: var(--ink);
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(20, 34, 50, 0.08);
+      padding: 24px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      color: var(--brand);
+      font-size: 30px;
+    }
+    p {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #d5dde5;
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 14px;
+      color: #243447;
+      background: #fbfcfd;
+    }
+    button {
+      margin-top: 16px;
+      border: none;
+      background: linear-gradient(90deg, var(--brand), #118ab2);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 14px;
+      background: #f2f8ff;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid #e7edf3;
+    }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+      .wrap { margin: 12px; }
+    }
+    .error {
+      background: #fff0f0;
+      color: #8f2323;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #f2c2c2;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h1>NYC Parking Safety Predictor</h1>
+      <p>Estimate parking ticket intensity for a location and time, then choose a safer street.</p>
+
+      {% if load_error %}
+        <div class="error">
+          {{ load_error }}
+        </div>
+      {% else %}
+        <form method="post">
+          <div class="grid">
+            <div>
+              <label>Borough</label>
+              <select name="borough" required>
+                {% for b in boroughs %}
+                  <option value="{{ b }}" {% if form_data.borough == b %}selected{% endif %}>{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label>Precinct</label>
+              <input type="number" name="precinct" min="1" max="130" value="{{ form_data.precinct }}" required>
+            </div>
+            <div>
+              <label>Street Name</label>
+              <input type="text" name="street" value="{{ form_data.street }}" required>
+            </div>
+            <div>
+              <label>Hour (0-23)</label>
+              <input type="number" name="hour" min="0" max="23" value="{{ form_data.hour }}" required>
+            </div>
+            <div>
+              <label>Day of Week</label>
+              <select name="day_of_week" required>
+                {% for d in days %}
+                  <option value="{{ d }}" {% if form_data.day_of_week == d %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label>Month (1-12)</label>
+              <input type="number" name="month" min="1" max="12" value="{{ form_data.month }}" required>
+            </div>
+          </div>
+          <button type="submit">Predict Parking Risk</button>
+        </form>
+
+        {% if prediction is not none %}
+          <div class="result">
+            <strong>Predicted ticket intensity:</strong> {{ prediction }}<br>
+            <strong>Risk category:</strong> {{ risk }}
+
+            {% if alternatives %}
+              <table>
+                <thead>
+                  <tr>
+                    <th>Safer Street Option</th>
+                    <th>Expected Intensity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in alternatives %}
+                    <tr>
+                      <td>{{ row.street }}</td>
+                      <td>{{ row.ticket_count }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% else %}
+              <p style="margin-top:10px;">No same-time alternatives found for this exact precinct context.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
